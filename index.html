@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AURA — Reproductor y visualizador musical monocromático con diseño Liquid Glass." />
+  <meta name="theme-color" content="#060608" />
+  <title>AURA · Liquid Glass Audio</title>
+
+  <!-- Favicon SVG monocromático embebido -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%239ea2ac'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%230c0d10'/%3E%3Ccircle cx='32' cy='32' r='20' fill='url(%23g)' opacity='0.16'/%3E%3Cpath d='M25 43V22l18-4v21' fill='none' stroke='url(%23g)' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='43' r='4.4' fill='%23ffffff'/%3E%3Ccircle cx='39' cy='39' r='4.4' fill='%23cfd2d9'/%3E%3C/svg%3E" />
+
+  <!-- Hojas de estilo separadas -->
+  <link rel="stylesheet" href="./css/variables.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Fondo atmosférico líquido monocromático -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="liquid-orb orb-1"></div>
+    <div class="liquid-orb orb-2"></div>
+    <div class="liquid-orb orb-3"></div>
+    <div class="liquid-orb orb-4"></div>
+    <div class="backdrop-grain"></div>
+  </div>
+
+  <!-- Overlay global al arrastrar archivos (Solo activo para Admin autenticado) -->
+  <div id="globalDropOverlay" class="drop-overlay admin-only" aria-hidden="true">
+    <div class="drop-overlay-card glass-surface">
+      <div class="drop-icon-ring">
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+      </div>
+      <h2>Publicar en /music</h2>
+      <p>Suelta tus archivos de audio para guardarlos en la carpeta de la web</p>
+    </div>
+  </div>
+
+  <!-- Contenedor principal -->
+  <div class="app-shell">
+    <!-- Barra superior flotante Liquid Glass -->
+    <header class="topbar glass-surface">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="brand-prism"></span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>AURA</h1>
+          <span>Monochrome Liquid Glass</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Estado de sesión cuando el Admin está autenticado -->
+        <div id="adminSessionPill" class="admin-session-pill admin-only">
+          <span class="admin-dot" aria-hidden="true"></span>
+          <span id="adminUserLabel">Admin</span>
+          <span id="adminModeTag" class="session-mode-tag">· /music</span>
+        </div>
+
+        <!-- Botón Subir (solo visible para Admin autenticado) -->
+        <button id="uploadHeaderBtn" class="glass-pill-btn primary admin-only" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>Subir a /music</span>
+        </button>
+
+        <!-- Botón Cerrar Sesión Admin -->
+        <button id="adminLogoutBtn" class="glass-pill-btn admin-only" type="button" title="Cerrar sesión de administrador">
+          <span>Salir</span>
+        </button>
+
+        <!-- Botón Acceso Admin (solo visible para visitantes) -->
+        <button id="adminLoginBtn" class="glass-pill-btn public-only" type="button" title="Iniciar sesión como administrador para subir música">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span>Admin</span>
+        </button>
+
+        <!-- Cambio de tema Obsidiana / Alabastro -->
+        <button id="themeToggleBtn" class="glass-icon-btn" type="button" title="Cambiar entre Obsidiana Oscura y Alabastro Claro" aria-label="Cambiar tema visual">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Grilla principal: Visualizador + Reproductor y Biblioteca -->
+    <main class="main-grid">
+      <!-- Columna izquierda: Visualizador + Controles del Reproductor -->
+      <section class="stage-column" aria-label="Visualizador y reproductor de audio">
+        <div id="visualizerStage" class="visualizer-card glass-surface">
+          <div class="visualizer-header">
+            <div class="mode-switcher glass-inset" role="tablist" aria-label="Modos de visualizador">
+              <button class="mode-btn active" type="button" data-mode="liquid" role="tab" aria-selected="true">Ondas</button>
+              <button class="mode-btn" type="button" data-mode="bars" role="tab" aria-selected="false">Cristal</button>
+              <button class="mode-btn" type="button" data-mode="orb" role="tab" aria-selected="false">Orbe</button>
+              <button class="mode-btn" type="button" data-mode="particles" role="tab" aria-selected="false">Refracción</button>
+            </div>
+
+            <div class="visualizer-tools">
+              <div class="eq-preset-wrap glass-inset" title="Perfil acústico">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="4" y1="21" x2="4" y2="14" />
+                  <line x1="4" y1="10" x2="4" y2="3" />
+                  <line x1="12" y1="21" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12" y2="3" />
+                  <line x1="20" y1="21" x2="20" y2="16" />
+                  <line x1="20" y1="12" x2="20" y2="3" />
+                  <line x1="1" y1="14" x2="7" y2="14" />
+                  <line x1="9" y1="8" x2="15" y2="8" />
+                  <line x1="17" y1="16" x2="23" y2="16" />
+                </svg>
+                <select id="eqPresetSelect" aria-label="Perfil de ecualizador">
+                  <option value="flat">Natural</option>
+                  <option value="bass">Sub-Bass</option>
+                  <option value="crystal">Cristalino</option>
+                  <option value="night">Nocturno</option>
+                </select>
+              </div>
+
+              <button id="fullscreenBtn" class="glass-icon-btn sm" type="button" title="Modo pantalla completa" aria-label="Pantalla completa del visualizador">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-wrapper">
+            <canvas id="visualizerCanvas"></canvas>
+
+            <div id="stageCenterInfo" class="stage-center-info">
+              <div id="coverDisc" class="cover-disc">
+                <img id="coverImage" alt="Carátula de la canción" hidden />
+                <div id="coverPlaceholder" class="cover-placeholder">
+                  <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13" />
+                    <circle cx="6" cy="18" r="3" />
+                    <circle cx="18" cy="16" r="3" />
+                  </svg>
+                </div>
+                <div class="cover-gloss" aria-hidden="true"></div>
+              </div>
+              <div class="stage-meta">
+                <p id="stageStatusPill" class="status-pill">Biblioteca Pública</p>
+                <h2 id="currentTitle">Sin canción seleccionada</h2>
+                <p id="currentArtist">Elige una pista de la biblioteca para reproducir</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consola de control del reproductor -->
+        <div class="player-dock glass-surface">
+          <div class="timeline-row">
+            <span id="currentTime" class="time-label">0:00</span>
+            <div id="progressBar" class="glass-slider progress-slider" role="slider" tabindex="0" aria-label="Progreso de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="slider-track">
+                <div id="progressFill" class="slider-fill"></div>
+              </div>
+              <div id="progressThumb" class="slider-thumb"></div>
+              <div id="progressTooltip" class="slider-tooltip" aria-hidden="true">0:00</div>
+            </div>
+            <span id="totalDuration" class="time-label">0:00</span>
+          </div>
+
+          <div class="controls-row">
+            <div class="controls-left">
+              <button id="speedBtn" class="glass-chip-btn" type="button" title="Velocidad de reproducción">1.0x</button>
+              <span id="audioFormatBadge" class="format-badge" hidden>MP3</span>
+            </div>
+
+            <div class="transport-group">
+              <button id="shuffleBtn" class="glass-icon-btn sm" type="button" title="Reproducción aleatoria" aria-label="Aleatorio" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 3 21 3 21 8" />
+                  <line x1="4" y1="20" x2="21" y2="3" />
+                  <polyline points="21 16 21 21 16 21" />
+                  <line x1="15" y1="15" x2="21" y2="21" />
+                  <line x1="4" y1="4" x2="9" y2="9" />
+                </svg>
+              </button>
+
+              <button id="prevBtn" class="glass-icon-btn" type="button" title="Anterior (P)" aria-label="Canción anterior">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+                </svg>
+              </button>
+
+              <button id="playPauseBtn" class="play-orb-btn" type="button" title="Reproducir / Pausar (Espacio)" aria-label="Reproducir">
+                <svg class="icon-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7z" />
+                </svg>
+                <svg class="icon-pause" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                  <rect x="6" y="5" width="4.5" height="14" rx="1.5" />
+                  <rect x="13.5" y="5" width="4.5" height="14" rx="1.5" />
+                </svg>
+              </button>
+
+              <button id="nextBtn" class="glass-icon-btn" type="button" title="Siguiente (N)" aria-label="Siguiente canción">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                </svg>
+              </button>
+
+              <button id="repeatBtn" class="glass-icon-btn sm" type="button" title="Repetir: Desactivado" aria-label="Modo repetición" data-repeat="off">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="17 1 21 5 17 9" />
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                  <polyline points="7 23 3 19 7 15" />
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                </svg>
+                <span class="repeat-one-badge" aria-hidden="true">1</span>
+              </button>
+            </div>
+
+            <div class="volume-group">
+              <button id="muteBtn" class="glass-icon-btn sm" type="button" title="Silenciar (M)" aria-label="Silenciar">
+                <svg class="icon-vol-high" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                <svg class="icon-vol-muted" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+              </button>
+
+              <div class="volume-slider-wrap">
+                <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Volumen" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Columna derecha: Biblioteca Pública (+ Controles Admin cuando está autenticado) -->
+      <aside class="library-column glass-surface" aria-label="Biblioteca musical">
+        <div class="library-header">
+          <div>
+            <h2>Biblioteca</h2>
+            <p id="libraryStats" class="library-stats">0 pistas publicadas</p>
+          </div>
+          <div class="library-header-actions">
+            <button id="linkLocalFolderBtn" class="glass-icon-btn sm admin-only" type="button" title="Vincular carpeta local /music para guardar archivos en disco" aria-label="Vincular carpeta local" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+            </button>
+            <button id="refreshCatalogBtn" class="glass-icon-btn sm" type="button" title="Actualizar catálogo de /music" aria-label="Actualizar catálogo">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Zona de subida: estrictamente oculta para visitantes normales -->
+        <label id="dropZone" class="upload-dropzone glass-inset admin-only" for="audioFileInput">
+          <input id="audioFileInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.webm" multiple hidden />
+          <div class="upload-icon-bubble">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4" />
+              <polyline points="7 9 12 4 17 9" />
+              <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" />
+            </svg>
+          </div>
+          <div class="upload-copy">
+            <strong>Subir y guardar en /music</strong>
+            <span id="uploadTargetHint">Arrastra archivos o haz clic · Visible para todos los visitantes</span>
+          </div>
+        </label>
+
+        <!-- Progreso de subida hacia /music -->
+        <div id="uploadProgressBox" class="upload-progress-box glass-inset admin-only" hidden>
+          <div class="upload-progress-top">
+            <span id="uploadProgressLabel">Subiendo pista...</span>
+            <span id="uploadProgressPct">0%</span>
+          </div>
+          <div class="upload-progress-track">
+            <div id="uploadProgressFill" class="upload-progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Buscador -->
+        <div class="search-box glass-inset">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Buscar por título o artista..." autocomplete="off" aria-label="Buscar canciones" />
+        </div>
+
+        <!-- Lista de canciones -->
+        <div id="playlistContainer" class="playlist-container" role="list"></div>
+
+        <!-- Estado vacío -->
+        <div id="emptyLibraryState" class="empty-state">
+          <div class="empty-orb" aria-hidden="true"></div>
+          <h3 class="public-only">Aún no hay música publicada</h3>
+          <p class="public-only">El administrador todavía no ha subido canciones a la carpeta <code>/music</code>.</p>
+          <h3 class="admin-only">La carpeta /music está vacía</h3>
+          <p class="admin-only">Sube tus archivos MP3, WAV o FLAC arriba para publicarlos. Luego cualquier visitante podrá reproducirlos.</p>
+        </div>
+
+        <!-- Pie con atajos -->
+        <footer class="library-footer">
+          <span><kbd>Espacio</kbd> Play</span>
+          <span><kbd>←</kbd><kbd>→</kbd> Buscar</span>
+          <span><kbd>M</kbd> Silencio</span>
+        </footer>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal de Autenticación de Administrador -->
+  <div id="adminModalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="admin-modal glass-surface" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="adminModalTitle">Acceso de Administrador</h2>
+          <p>Autentícate para subir y administrar las canciones en la carpeta <code>music/</code>.</p>
+        </div>
+        <button id="closeAdminModalBtn" class="glass-icon-btn sm" type="button" aria-label="Cerrar ventana">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="auth-tabs glass-inset" role="tablist">
+        <button id="tabGithubBtn" class="auth-tab-btn active" type="button" data-auth-tab="github" role="tab" aria-selected="true">GitHub Pages</button>
+        <button id="tabLocalBtn" class="auth-tab-btn" type="button" data-auth-tab="local" role="tab" aria-selected="false">Carpeta Local</button>
+      </div>
+
+      <!-- Formulario 1: GitHub Pages (Producción real vía GitHub API) -->
+      <form id="githubAuthForm" class="auth-form" autocomplete="off">
+        <div class="field-row">
+          <div class="field-group">
+            <label for="ghRepoInput">Repositorio (usuario/repo)</label>
+            <input id="ghRepoInput" type="text" placeholder="tu-usuario/tu-repo" required />
+          </div>
+          <div class="field-group">
+            <label for="ghBranchInput">Rama</label>
+            <input id="ghBranchInput" type="text" value="main" required />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="ghTokenInput">GitHub Personal Access Token (PAT)</label>
+          <input id="ghTokenInput" type="password" placeholder="github_pat_... o ghp_..." required />
+        </div>
+
+        <p class="field-hint">
+          Se verifica contra GitHub que tu token tenga permiso <code>Contents: Read &amp; Write</code> en este repositorio. El token nunca se guarda en el código ni en el servidor; solo vive en esta pestaña.
+        </p>
+
+        <div id="githubAuthError" class="auth-error" hidden></div>
+
+        <button id="githubAuthSubmitBtn" class="glass-pill-btn primary modal-submit-btn" type="submit">
+          Autenticar con GitHub
+        </button>
+      </form>
+
+      <!-- Formulario 2: Carpeta Local (Desarrollo en PC) -->
+      <form id="localAuthForm" class="auth-form" autocomplete="off" hidden>
+        <div class="field-group">
+          <label for="localUserInput">Usuario administrador</label>
+          <input id="localUserInput" type="text" placeholder="admin" required />
+        </div>
+
+        <div class="field-group">
+          <label for="localPassInput">Contraseña</label>
+          <input id="localPassInput" type="password" placeholder="••••••••" required />
+        </div>
+
+        <p class="field-hint">
+          Útil para pruebas locales o para guardar directamente en tu carpeta <code>music/</code> en disco (Chrome/Edge) antes de hacer <code>git push</code>. Configurable en <code>js/config.js</code>.
+        </p>
+
+        <div id="localAuthError" class="auth-error" hidden></div>
+
+        <button id="localAuthSubmitBtn" class="glass-pill-btn primary modal-submit-btn" type="submit">
+          Iniciar sesión local
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Elemento de audio nativo -->
+  <audio id="audioElement" preload="metadata"></audio>
+
+  <!-- Notificaciones flotantes -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts separados y modulares -->
+  <script defer src="./js/config.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/metadata.js"></script>
+  <script defer src="./js/admin.js"></script>
+  <script defer src="./js/visualizer.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
